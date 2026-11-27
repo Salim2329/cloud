@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compteur de visites</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f4f6f8; display: flex;
+           justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+    .card { background: #fff; padding: 2rem 3rem; border-radius: 12px; text-align: center;
+            box-shadow: 0 4px 16px rgba(0,0,0,.1); }
+    #visits { font-size: 4rem; font-weight: 700; color: #2563eb; margin: .5rem 0; }
+    #server { color: #666; font-family: monospace; }
+    button { margin-top: 1rem; padding: .6rem 1.2rem; border: 0; border-radius: 8px;
+             background: #2563eb; color: #fff; font-size: 1rem; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Compteur de visites</h1>
+    <div id="visits">...</div>
+    <div id="server"></div>
+    <button onclick="loadVisits()">Rafraîchir</button>
+  </div>
+
+  <script>
+    // Le front appelle /api/visits : c'est Nginx qui redirige vers le conteneur "api"
+    async function loadVisits() {
+      try {
+        const res = await fetch('/api/visits');
+        const data = await res.json();
+        document.getElementById('visits').textContent = data.visits;
+        document.getElementById('server').textContent = 'Servi par : ' + data.served_by;
+      } catch (e) {
+        document.getElementById('visits').textContent = 'Erreur';
+        document.getElementById('server').textContent = 'API injoignable';
+      }
+    }
+    loadVisits();
+  </script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+services:
+
+  # ---------- Base de données ----------
+  redis:
+    image: redis:7-alpine
+    # appendonly : Redis écrit chaque modification sur disque (persistance)
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data          # volume nommé : les données survivent à la suppression du conteneur
+    networks:
+      - backend                   # accessible uniquement par l'API
+    restart: unless-stopped
+    healthcheck:                  # "prêt" = répond au ping
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # ---------- API Node.js ----------
+  api:
+    build: ./api
+    image: visites-api:1.0
+    environment:
+      REDIS_HOST: redis           # nom du service Redis (résolu par le DNS interne de Docker)
+    depends_on:
+      redis:
+        condition: service_healthy   # l'API démarre quand Redis est vraiment prêt
+    networks:
+      - backend                   # pour parler à Redis
+      - frontend                  # pour être joignable par Nginx
+    restart: unless-stopped       # aucun port publié : l'API n'est pas exposée à l'extérieur
+
+  # ---------- Front-end Nginx ----------
+  front:
+    build: ./front
+    image: visites-front:1.0
+    ports:
+      - "8080:80"                 # seul point d'entrée : http://localhost:8080
+    depends_on:
+      - api
+    networks:
+      - frontend
+    restart: unless-stopped
+
+volumes:
+  redis-data:
+
+networks:
+  frontend:
+  backend:

@@ -1,0 +1,13 @@
+{
+  "name": "visites-api",
+  "version": "1.0.0",
+  "description": "API du compteur de visites (mini-projet Docker)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "redis": "^4.7.0"
+  }
+}

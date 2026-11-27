@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  labels:
+    app: api
+spec:
+  replicas: 2                # 2 pods : c'est ce nombre qu'on modifiera pour tester la scalabilité
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      enableServiceLinks: false           # empêche Kubernetes d'injecter des variables comme REDIS_PORT=tcp://...
+      containers:
+        - name: api
+          image: visites-api:1.0
+          imagePullPolicy: IfNotPresent   # image locale (chargée dans Minikube), ne pas la chercher sur Internet
+          ports:
+            - containerPort: 3000
+          env:
+            - name: REDIS_HOST
+              value: "redis"              # nom du Service Redis
+            - name: REDIS_PORT
+              value: "6379"
+          readinessProbe:                 # le pod ne reçoit du trafic que s'il répond
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:                  # si le pod ne répond plus, Kubernetes le redémarre
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+---
+# Service "api" : même nom que dans nginx.conf (http://api:3000), répartit la charge entre les pods
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+spec:
+  type: ClusterIP
+  selector:
+    app: api
+  ports:
+    - port: 3000
+      targetPort: 3000
